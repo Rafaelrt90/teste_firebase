@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class ListaRelatoriosPage extends StatelessWidget {
+  const ListaRelatoriosPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0A0E12),
+      appBar: AppBar(
+        title: const Text("Relatórios da Obra"),
+        backgroundColor: const Color(0xFF0A0E12),
+      ), // AppBar
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('relatorios')
+            .orderBy('data', descending: true)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text("Erro ao carregar dados", style: TextStyle(color: Colors.red)),
+            ); // Center
+          }
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.data!.docs.isEmpty) {
+            return const Center(
+              child: Text("Nenhum relatório enviado ainda.", style: TextStyle(color: Colors.white54)),
+            ); // Center
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: snapshot.data!.docs.length,
+            itemBuilder: (context, index) {
+              var dados = snapshot.data!.docs[index].data() as Map<String, dynamic>;
+              
+              return Card(
+                color: Colors.white10,
+                margin: const EdgeInsets.only(bottom: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: .start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: .spaceBetween,
+                        children: [
+                          const Text(
+                            "Diário de Obra",
+                            style: TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.bold),
+                          ), // Text
+                          Text(
+                            _formatarData(dados['data']),
+                            style: const TextStyle(color: Colors.white38, fontSize: 12),
+                          ), // Text
+                        ], // children
+                      ), // Row
+                      const SizedBox(height: 12),
+                      Text(
+                        dados['comentario'] ?? "",
+                        style: const TextStyle(color: Colors.white, fontSize: 16),
+                      ), // Text
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Icon(Icons.person_outline, size: 14, color: Colors.white54),
+                          const SizedBox(width: 4),
+                          Text(
+                            dados['usuario'] ?? "Prestador",
+                            style: const TextStyle(color: Colors.white54, fontSize: 12),
+                          ), // Text
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withAlpha(30),
+                              borderRadius: BorderRadius.circular(8),
+                            ), // BoxDecoration
+                            child: Text(
+                              dados['status'] ?? "Pendente",
+                              style: const TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold),
+                            ), // Text
+                          ), // Container
+                        ], // children
+                      ), // Row
+                    ], // children
+                  ), // Column
+                ), // Padding
+              ); // Card
+            }, // itemBuilder
+          ); // ListView.builder
+        }, // builder
+      ), // StreamBuilder
+    ); // Scaffold
+  }
+
+  // Função simples para formatar a data que vem do Firebase
+  String _formatarData(dynamic data) {
+    if (data == null) return "";
+    DateTime dt = (data as Timestamp).toDate();
+    return "${dt.day}/${dt.month}/${dt.year} ${dt.hour}:${dt.minute.toString().padLeft(2, '0')}";
+  } // _formatarData
+}

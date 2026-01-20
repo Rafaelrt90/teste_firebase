@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:cloud_firestore/cloud_firestore.dart'; // Import do Firestore
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../screens/login_page.dart';
 
 class DiarioObraPage extends StatefulWidget {
   final String tipoPerfil; // 'dono' ou 'prestador'
@@ -15,10 +16,10 @@ class DiarioObraPage extends StatefulWidget {
 class _DiarioObraPageState extends State<DiarioObraPage> {
   File? _imagemSelecionada;
   final ImagePicker _picker = ImagePicker();
-  final _comentarioController = TextEditingController(); // Controlador do texto
+  final _comentarioController = TextEditingController();
   bool _carregando = false;
+  String _subTelaGestor = 'menu';
 
-  // Função para enviar os dados para o Firestore
   Future<void> _enviarRelatorio() async {
     if (_comentarioController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -26,8 +27,6 @@ class _DiarioObraPageState extends State<DiarioObraPage> {
       ); // SnackBar
       return;
     }
-
-    
 
     setState(() => _carregando = true);
 
@@ -37,7 +36,7 @@ class _DiarioObraPageState extends State<DiarioObraPage> {
         'data': DateTime.now(),
         'perfil': widget.tipoPerfil,
         'status': 'Pendente',
-        'usuario': 'prestador@teste.com', // Aqui depois usamos o e-mail real do Auth
+        'usuario': 'prestador@teste.com', 
       }); // add
 
       _comentarioController.clear();
@@ -58,76 +57,103 @@ class _DiarioObraPageState extends State<DiarioObraPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.tipoPerfil == 'dono' ? "Painel do Dono" : "Diário do Prestador"),
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.tipoPerfil == 'dono' ? "Painel do Dono" : "Diário do Prestador"),
+          backgroundColor: const Color(0xFF0A0E12),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout),
+              onPressed: () => Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginPage()),(route) => false,
+        ) // pushAndRemoveUntil,
+            ), // IconButton
+          ],
+        ), // AppBar
         backgroundColor: const Color(0xFF0A0E12),
-      ), // AppBar
-      backgroundColor: const Color(0xFF0A0E12),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            if (widget.tipoPerfil == 'prestador') ...[
-              // ÁREA DO PRESTADOR
-              const Text("Relate o progresso de hoje:", style: TextStyle(color: Colors.white, fontSize: 18)),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _comentarioController,
-                maxLines: 3,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  hintText: "Ex: Finalizei o reboco da sala...",
-                  hintStyle: const TextStyle(color: Colors.white24),
-                  fillColor: Colors.white10,
-                  filled: true,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ), // InputDecoration
-              ), // TextField
-              const SizedBox(height: 20),
-              _carregando 
-                ? const CircularProgressIndicator()
-                : ElevatedButton.icon(
-                    onPressed: _enviarRelatorio,
-                    icon: const Icon(Icons.send),
-                    label: const Text("ENVIAR RELATÓRIO"),
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.blueAccent),
-                  ), // ElevatedButton.icon
-            ] else ...[
-              // ÁREA DO DONO (Lista de Relatórios)
-              const Text("Relatórios Recebidos:", style: TextStyle(color: Colors.white, fontSize: 18)),
-              const SizedBox(height: 20),
-              StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('relatorios')
-                    .orderBy('data', descending: true)
-                    .snapshots(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) return const Text("Erro ao carregar");
-                  if (snapshot.connectionState == ConnectionState.waiting) return const CircularProgressIndicator();
-
-                  return ListView(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: snapshot.data!.docs.map((DocumentSnapshot document) {
-                      Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
-                      return Card(
-                        color: Colors.white10,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        child: ListTile(
-                          title: Text(data['comentario'], style: const TextStyle(color: Colors.white)),
-                          subtitle: Text("Status: ${data['status']}", style: const TextStyle(color: Colors.blueAccent)),
-                          trailing: const Icon(Icons.check_circle_outline, color: Colors.green),
-                        ), // ListTile
-                      ); // Card
-                    }).toList(),
-                  ); // ListView
-                }, // builder
-              ), // StreamBuilder
-            ],
-          ], // children
-        ), // Column
-      ), // SingleChildScrollView
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              if (widget.tipoPerfil == 'prestador') ...[
+                const Text(
+                  "Relate o progresso de hoje:",
+                  style: TextStyle(color: Colors.white, fontSize: 18),
+                ), // Text
+                const SizedBox(height: 20),
+                TextField(
+                  controller: _comentarioController,
+                  maxLines: 10, // Conforme você pediu
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    hintText: "Ex: Finalizei o reboco da sala...",
+                    hintStyle: const TextStyle(color: Colors.white24),
+                    fillColor: Colors.white10,
+                    filled: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ), // OutlineInputBorder
+                  ), // InputDecoration
+                ), // TextField
+                const SizedBox(height: 20),
+                _carregando
+                    ? const CircularProgressIndicator()
+                    : ElevatedButton.icon(
+                        onPressed: _enviarRelatorio,
+                        icon: const Icon(Icons.send),
+                        label: const Text("ENVIAR RELATÓRIO"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blueAccent,
+                          minimumSize: const Size(double.infinity, 50),
+                        ), // styleFrom
+                      ), // ElevatedButton.icon
+              ] else ...[
+                const Text(
+                  "Relatórios Recebidos:",
+                  style: TextStyle(color: Colors.white, fontSize: 18),
+                ), // Text
+                const SizedBox(height: 20),
+                StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('relatorios')
+                      .orderBy('data', descending: true)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) return const Text("Erro ao carregar", style: TextStyle(color: Colors.red));
+                    if (snapshot.connectionState == ConnectionState.waiting) return const CircularProgressIndicator();
+      
+                    return ListView(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: snapshot.data!.docs.map((DocumentSnapshot document) {
+                        Map<String, dynamic> data = document.data()! as Map<String, dynamic>;
+                        return Card(
+                          color: Colors.white10,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            title: Text(
+                              data['comentario'],
+                              style: const TextStyle(color: Colors.white),
+                            ), // Text
+                            subtitle: Text(
+                              "Status: ${data['status']}",
+                              style: const TextStyle(color: Colors.blueAccent),
+                            ), // Text
+                            trailing: const Icon(Icons.check_circle_outline, color: Colors.green),
+                          ), // ListTile
+                        ); // Card
+                      }).toList(),
+                    ); // ListView
+                  }, // builder
+                ), // StreamBuilder
+              ],
+            ], // children
+          ), // Column
+        ), // SingleChildScrollView
+      ),
     ); // Scaffold
   }
 }
