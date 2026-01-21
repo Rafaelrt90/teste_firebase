@@ -93,9 +93,12 @@ class _LoginPageState extends State<LoginPage> {
                   ? const CircularProgressIndicator()
                   : ElevatedButton(
                       onPressed: _tentarLogin,
+                      
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blueAccent,
                         minimumSize: const Size(double.infinity, 50),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        
                       ), // styleFrom
                       child: const Text("ENTRAR"),
                     ), // ElevatedButton
@@ -111,7 +114,7 @@ class _LoginPageState extends State<LoginPage> {
                         _passwordController.text = "123456";
                         _tentarLogin();
                       }, // onPressed
-                      child: const Text("TESTE DONO"),
+                      child: const Text("TESTE DONO"),                      
                     ), // OutlinedButton
                   ), // Expanded
                   const SizedBox(width: 10),
